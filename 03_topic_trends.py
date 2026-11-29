@@ -23,13 +23,10 @@ def clean_axes(ax):
         ax.spines[s].set_color('#bdbdb8')
     ax.tick_params(colors=INK, labelsize=9)
 
-def jmir_p(p):
-    if p < .001: return 'P<.001'
-    if p < .01: return 'P=' + f'{p:.3f}'.lstrip('0')
-    r2 = round(p, 2)
-    if r2 >= 1: return 'P>.99'
-    if (p < .05) != (r2 < .05): return 'P=' + f'{p:.3f}'.lstrip('0')
-    return 'P=' + f'{r2:.2f}'.lstrip('0')
+def fmt_p(p):
+    if p < .001: return '< 0.001'
+    if round(p, 3) >= 1: return '> 0.999'
+    return '= ' + f'{p:.3f}'
 
 NUM = {0: 1, 4: 2, 1: 3, 2: 4, 3: 5, 5: 6, 6: 7}
 
@@ -48,7 +45,7 @@ for t in prop.columns:
     resid = y - (r.intercept + r.slope * x)
     dw = np.sum(np.diff(resid) ** 2) / np.sum(resid ** 2)
     trend = ('hot' if r.slope > 0 else 'cold') if r.pvalue < .05 else ('warm' if r.slope > 0 else 'cool')
-    rows.append({'Topic': t, 'Topic no.': f'T{NUM[t]}', 'Label': LABEL[t], 'Articles, n': int(ct[t].sum()), 'B (%/year)': round(r.slope, 2), 'SE': round(r.stderr, 2), 'β': round(r.rvalue, 3), 't': round(r.slope / r.stderr, 2), 'df': len(x) - 2, 'P value': r.pvalue, 'P (JMIR)': jmir_p(r.pvalue), 'Durbin-Watson': round(dw, 2), 'Trend': trend})
+        rows.append({'Topic': t, 'Topic no.': f'T{NUM[t]}', 'Label': LABEL[t], 'Articles, n': int(ct[t].sum()), 'B (%/year)': round(r.slope, 3), 'SE': round(r.stderr, 3), 'β': round(r.rvalue, 3), 't': round(r.slope / r.stderr, 3), 'df': len(x) - 2, 'P value': r.pvalue, 'p': ('<0.001' if r.pvalue < .001 else f'{r.pvalue:.3f}'), 'Durbin-Watson': round(dw, 3), 'Trend': trend})
 reg = pd.DataFrame(rows)
 reg = reg.sort_values('Topic', key=lambda c: c.map(NUM)).reset_index(drop=True)
 xlab = [f'2006–{EARLY_END}'] + [str(int(v)) for v in x[1:]]
@@ -63,8 +60,7 @@ def trend_table(df, early, denom_all=False):
     for t in p.columns:
         r = stats.linregress(xx, p[t].values)
         tr = ('hot' if r.slope > 0 else 'cold') if r.pvalue < .05 else ('warm' if r.slope > 0 else 'cool')
-        ptxt = jmir_p(r.pvalue)
-        out[t] = f'{tr} (B={r.slope:.2f}, {ptxt})'.replace('=-', '=−')
+        out[t] = f'{tr} (B = {r.slope:.3f}, p {fmt_p(r.pvalue)})'.replace('= -', '= −')
     return out
 all_doc = pd.read_excel('bertopic_2_doc_topics.xlsx')
 asg = all_doc[all_doc.Topic != -1]
@@ -86,9 +82,8 @@ for ax, (_, r) in zip(axes.flat, reg.set_index('Topic', drop=False).loc[ORDER].i
     fit = stats.linregress(x, prop[t].values)
     ax.plot(x, fit.intercept + fit.slope * x, color=INK, lw=1, ls='--', zorder=2)
     ax.set_title(textwrap.fill(f'T{NUM[t]}. {LABEL[t]}', 34), fontsize=9, color=INK, loc='left')
-    ptxt = jmir_p(r['P value'])
-    ax.text(0.97, 0.93, f'{r.Trend} (B={r["B (%/year)"]:.2f}, {ptxt})'.replace('=-', '=−'), transform=ax.transAxes, ha='right', va='top',
-            fontsize=8, color=INK, fontweight='bold' if r.Trend in ('hot', 'cold') else 'normal')
+    p_it = r'$\mathbfit{p}$' if r.Trend in ('hot', 'cold') else r'$\mathit{p}$'
+    ax.text(0.97, 0.93, f'{r.Trend} (B = {fit.slope:.3f}, {p_it} {fmt_p(r["P value"])})'.replace('= -', '= −'), transform=ax.transAxes, ha='right', va='top',
     ax.set_yticks([0, 20, 40, 60]); ax.set_ylim(-12, 75)
     ax.set_xticks([x[0], 2015, 2018, 2021, 2024, 2026]); ax.set_xticklabels([xlab[0], '2015', '2018', '2021', '2024', '2026'], fontsize=7.5, rotation=45)
     ax.yaxis.grid(True, color=GRID, lw=0.8); ax.set_axisbelow(True); clean_axes(ax)
