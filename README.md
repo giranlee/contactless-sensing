@@ -1,6 +1,6 @@
 # Knowledge Structure and Temporal Trends of Contactless Wireless Sensing Research for Health Monitoring in Older Adults: Systematic Search of Abstracts
 
-Giran Lee, Hyowon Kim
+Giran Lee, Yu Ge, Hyowon Kim
 
 **Background:** Contactless wireless sensing, such as radar, Wi-Fi, and radio frequency identification (RFID), can monitor vital signs, falls, and daily activities of older adults without skin-contact sensors or cameras. However, few studies have examined research trends across these technologies.
 
